@@ -1,0 +1,44 @@
+name: Redaction tests
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "build_diff.py"
+      - "ai_review.py"
+      - ".betterleaks.toml"
+      - "tests/**"
+      - ".github/workflows/redaction-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  redaction-tests:
+    name: BetterLeaks and AI review unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependency
+        run: python -m pip install --disable-pip-version-check "requests==2.32.5"
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Check Python syntax
+        run: python -m py_compile build_diff.py ai_review.py publish_comment.py tests/test_ai_review.py
+
+      - name: Check whitespace
+        run: git diff --check
